@@ -110,34 +110,9 @@ function gswa_render_add_executive_form() {
                     </td>
                 </tr>
 
-                <!-- Name Identifier -->
-                <tr>
-                    <th>
-                        <label for="executive_identifier">
-                            Name Identifier
-                        </label>
-                    </th>
+                                 
 
-                    <td>
-                        <input
-                            type="text"
-                            id="executive_identifier"
-                            name="executive_identifier"
-                            class="regular-text"
-                            minlength="5"
-                            maxlength="10"
-                            placeholder="Example: Krashid"
-                            required
-                        >
-
-                        <p class="description">
-                            Enter the short name identifier
-                            used to generate the executive username.
-                        </p>
-                    </td>
-                </tr>
-
-                <!-- Username Preview -->
+                <!--Username Preview -->
                 <tr>
                     <th>
                         <label for="executive_username_preview">
@@ -244,9 +219,9 @@ function gswa_handle_add_executive_submission() {
         ? sanitize_text_field( wp_unslash( $_POST['executive_jurisdiction'] ) )
         : '';
 
-    $identifier = isset( $_POST['executive_identifier'] )
+    /*$identifier = isset( $_POST['executive_identifier'] )
         ? sanitize_text_field( wp_unslash( $_POST['executive_identifier'] ) )
-        : '';
+        : '';*/
 
     // Validate Full Name.
     if ( '' === $full_name ) {
@@ -265,20 +240,30 @@ function gswa_handle_add_executive_submission() {
         wp_die( 'Please select a valid jurisdiction.' );
     }
 
-    // Validate Name Identifier.
-    if (
-        ! preg_match( '/^[A-Za-z]{5,10}$/', $identifier )){
+    
+    // Generate identifier from Full Name.
+        // Generate identifier from Full Name.
 
-        wp_die(
-            'Name Identifier must contain 5–10 English letters only.'
+        $name_parts = preg_split(
+            '/\s+/',
+            trim( $full_name )
         );
-    }
 
+        // First character of first name.
+        $first_initial = strtoupper(
+            substr( $name_parts[0], 0, 1 )
+        );
 
-       $identifier = ucfirst( strtolower( $identifier ) );
+        // Last word of full name.
+        $last_name = ucfirst(
+            strtolower( end( $name_parts ) )
+        );
 
-    // Generate WordPress username.
-    $username = $position . $jurisdiction . $identifier;
+        // Combine initial and last name.
+        $identifier = $first_initial . $last_name;
+
+        // Generate WordPress username.
+        $username = $position . $jurisdiction . $identifier;
 
     // Check for duplicate username.
     if ( username_exists( $username ) ) {
@@ -288,11 +273,77 @@ function gswa_handle_add_executive_submission() {
     }
 
     // Validation successful. No account created yet.
-    wp_die(
+   /* wp_die(
         'Validation successful! Username ' .
         esc_html( $username ) .
         ' is available. No account has been created.'
+    );*/
+
+    //adding password validation
+            // 1. Read the raw password without altering characters (do NOT use sanitize_text_field)
+        $password = isset( $_POST['executive_initial_password'] ) ? wp_unslash( $_POST['executive_initial_password'] ) : '';
+
+        // 2. Check if empty (matches: val === '')
+        if ( $password === '' ) {
+            $errors[] = 'Initial Password is required.';
+        }
+        // 3. Check minimum length (matches: val.length < 9)
+        elseif ( strlen( $password ) < 9 ) {
+            $errors[] = 'Password must be at least 9 characters long.';
+        }
+        // 4. Disallow any whitespace (matches: /\s/.test(val))
+        elseif ( preg_match( '/\s/', $password ) ) {
+            $errors[] = 'Password cannot contain spaces.';
+        }
+        // 5. Require 1 uppercase, 1 lowercase, 1 number, and 1 special character
+        elseif (
+            ! preg_match( '/[A-Z]/', $password ) ||
+            ! preg_match( '/[a-z]/', $password ) ||
+            ! preg_match( '/[0-9]/', $password ) ||
+            ! preg_match( '/[^A-Za-z0-9]/', $password )
+        ) {
+            $errors[] = 'Include at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character.';
+        } else{ // adding user data 
+
+        // Create WordPress user - wp-users is a corefile for gswa-executives
+    $user_id = wp_insert_user(
+        array(
+            
+            //WP FIELD NAME
+            'display_name' => $full_name,
+            'first_name'   => $full_name,
+            'user_login'   => $username,
+            'user_pass'    => $password,
+            'role'         => 'subscriber',
+            )
     );
+
+            // Check user creation.
+        if ( is_wp_error( $user_id ) ) {
+            wp_die( $user_id->get_error_message() );
+        }
+
+                    
+        // Store Executive Position.
+        update_user_meta(
+            $user_id,
+            'executive_position',
+            $position
+        );
+
+        // Store Executive Jurisdiction.
+        update_user_meta(
+            $user_id,
+            'executive_jurisdiction',
+            $jurisdiction
+        );
+
+       
+
+    } //End user data
+
+    
+    
 }
 
 add_action(

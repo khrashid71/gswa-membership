@@ -3,9 +3,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const fullName = document.getElementById('executive_full_name');
     const position = document.getElementById('executive_position');
     const jurisdiction = document.getElementById('executive_jurisdiction');
-    const identifier = document.getElementById('executive_identifier');
-    const usernamePreview = document.getElementById('executive_username_preview');
-    const usernameMessage = document.getElementById('executive_username_message');
+    const preview = document.getElementById('executive_username_preview');
+    const message = document.getElementById('executive_username_message');
     const password = document.getElementById('executive_initial_password');
 
     // Stop safely if elements are not on the current page
@@ -14,9 +13,8 @@ document.addEventListener('DOMContentLoaded', function () {
         !fullName ||
         !position ||
         !jurisdiction ||
-        !identifier ||
-        !usernamePreview ||
-        !usernameMessage ||
+        !preview ||
+        !message ||
         !password
     ) {
         return;
@@ -39,9 +37,9 @@ document.addEventListener('DOMContentLoaded', function () {
         return errorEl;
     }
 
-    function setFieldError(field, message) {
+    function setFieldError(field, errorMsg) {
         const errorEl = getErrorElement(field);
-        errorEl.textContent = message;
+        errorEl.textContent = errorMsg;
         field.style.borderColor = '#d63638';
     }
 
@@ -56,6 +54,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // 1. Full Name Validation
     function validateFullName() {
         const val = fullName.value.trim();
+        const nameParts = val.split(/\s+/);
 
         if (val === '') {
             setFieldError(fullName, 'Full Name is required.');
@@ -67,6 +66,10 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         if (!/^[A-Za-z.\-\s]+$/.test(val)) {
             setFieldError(fullName, 'Full Name may only contain letters, spaces, dots, or hyphens.');
+            return false;
+        }
+        if (nameParts.length < 2) {
+            setFieldError(fullName, 'Please enter both first and last name.');
             return false;
         }
 
@@ -97,28 +100,7 @@ document.addEventListener('DOMContentLoaded', function () {
         return true;
     }
 
-    // 4. Name Identifier Validation (5-10 letters only, no spaces/numbers)
-    function validateIdentifier() {
-        const val = identifier.value.trim();
-
-        if (val === '') {
-            setFieldError(identifier, 'Name Identifier is required.');
-            return false;
-        }
-        if (!/^[A-Za-z]+$/.test(val)) {
-            setFieldError(identifier, 'Use English letters only (A–Z). No spaces, numbers, or symbols.');
-            return false;
-        }
-        if (val.length < 5 || val.length > 10) {
-            setFieldError(identifier, 'Name Identifier must be between 5 and 10 letters.');
-            return false;
-        }
-
-        clearFieldError(identifier);
-        return true;
-    }
-
-    // 5. Initial Password Validation (Min 9 chars, uppercase, lowercase, number, special char)
+    // 4. Initial Password Validation (Min 9 chars, uppercase, lowercase, number, special char)
     function validatePassword() {
         const val = password.value;
 
@@ -146,59 +128,66 @@ document.addEventListener('DOMContentLoaded', function () {
         return true;
     }
 
-    // Live Username Preview Generator
-    function updateUsernamePreview() {
-        const positionValue = position.value;
-        const jurisdictionValue = jurisdiction.value;
-        const identifierValue = identifier.value.trim();
+    // 5. Live Username Preview Generator
+    function generateUsername() {
+        // Bug: nameParts is an array, so .replace() fails silently
 
-        // Only generate preview if Position, Jurisdiction, and Identifier are valid
+
+
+        const name = fullName.value.trim();
+        const nameParts = name.split(/\s+/);
+
         if (
-            positionValue === '' ||
-            jurisdictionValue === '' ||
-            !/^[A-Za-z]{5,10}$/.test(identifierValue)
+            nameParts.length < 2 ||
+            !/^[A-Za-z.\-\s]+$/.test(name) ||
+            !position.value ||
+            jurisdiction.value === ''
         ) {
-            usernamePreview.value = '';
-            usernameMessage.textContent =
-                'Select Position, Jurisdiction and enter a valid 5–10 letter Name Identifier to generate username.';
+            preview.value = '';
+            message.textContent = 'Enter Full Name and select Position and Jurisdiction.';
             return;
         }
 
-        const formattedIdentifier =
-            identifierValue.charAt(0).toUpperCase() +
-            identifierValue.slice(1).toLowerCase();
+        // Remove dots/hyphens from first and last parts so username stays clean
+        const cleanFirst = nameParts[0].replace(/[^A-Za-z]/g, '');
+        const cleanLast = nameParts[nameParts.length - 1].replace(/[^A-Za-z]/g, '');
 
-        const username =
-            positionValue.toLowerCase() +
-            jurisdictionValue +
-            formattedIdentifier;
+        if (!cleanFirst || !cleanLast) {
+            preview.value = '';
+            message.textContent = 'Enter Full Name and select Position and Jurisdiction.';
+            return;
+        }
 
-        usernamePreview.value = username;
-        usernameMessage.textContent =
-            'This username will be used for the executive account.';
+        const firstInitial = cleanFirst.charAt(0).toUpperCase();
+        const identifier =
+            firstInitial +
+            cleanLast.charAt(0).toUpperCase() +
+            cleanLast.slice(1).toLowerCase();
+
+        preview.value = position.value + jurisdiction.value + identifier;
+        message.textContent = 'Username preview generated successfully.';
     }
 
     // Real-time event listeners
     fullName.addEventListener('blur', validateFullName);
     fullName.addEventListener('input', function () {
-        if (fullName.value.trim() !== '') validateFullName();
+        if (fullName.value.trim() !== '') {
+            validateFullName();
+        }
+        generateUsername();
     });
 
     position.addEventListener('change', function () {
         validatePosition();
-        updateUsernamePreview();
+        generateUsername();
     });
 
     jurisdiction.addEventListener('change', function () {
         validateJurisdiction();
-        updateUsernamePreview();
+        generateUsername();
     });
 
-    identifier.addEventListener('input', function () {
-        validateIdentifier();
-        updateUsernamePreview();
-    });
-
+    password.addEventListener('blur', validatePassword);
     password.addEventListener('input', validatePassword);
 
     // Final check before submitting the form
@@ -206,14 +195,12 @@ document.addEventListener('DOMContentLoaded', function () {
         const isNameValid = validateFullName();
         const isPosValid = validatePosition();
         const isJurValid = validateJurisdiction();
-        const isIdValid = validateIdentifier();
         const isPassValid = validatePassword();
 
-        if (!isNameValid || !isPosValid || !isJurValid || !isIdValid || !isPassValid) {
+        if (!isNameValid || !isPosValid || !isJurValid || !isPassValid) {
             event.preventDefault();
 
-            // Focus on the first invalid field
-            const firstInvalid = [fullName, position, jurisdiction, identifier, password].find(
+            const firstInvalid = [fullName, position, jurisdiction, password].find(
                 (el) => el.style.borderColor !== ''
             );
             if (firstInvalid) {
@@ -223,5 +210,5 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     // Run once on load in case browser auto-fills fields
-    updateUsernamePreview();
+    generateUsername();
 });

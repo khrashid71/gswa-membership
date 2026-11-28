@@ -102,9 +102,16 @@ add_action( 'wp_enqueue_scripts', 'gswa_membership_enqueue_assets' );
  */
 function gswa_membership_admin_enqueue_assets( $hook_suffix ) {
     // Only load on admin.php?page=gswa-executive-accounts
-    if ( strpos( $hook_suffix, 'gswa-executive-accounts' ) === false ) {
+     /*if ( strpos( $hook_suffix, 'gswa-executive-accounts' ) === false ) {
         return;
-    }
+    }*/
+
+    if ( 'gswa-membership_page_gswa-executive-accounts' !== $hook_suffix ) {
+    return;
+    // error_log( 'Current Admin Hook: ' . $hook_suffix );
+}
+    
+     
 
     $plugin_url = plugin_dir_url( __DIR__ );
 

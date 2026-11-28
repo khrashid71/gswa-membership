@@ -58,6 +58,10 @@ require_once plugin_dir_path( __FILE__ ) . 'includes/gswa-executive-accounts.php
 // Add New Executive
 require_once plugin_dir_path( __FILE__ ) . 'includes/gswa-add-new-executive.php';
 
+//Add Excutive Login
+require_once plugin_dir_path( __FILE__ ) . 'includes/gswa-executive-login.php';
+
+
 
 add_action( 'admin_menu', 'gswa_membership_admin_menu' );// default priority is 10 here
 
