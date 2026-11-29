@@ -61,7 +61,12 @@ require_once plugin_dir_path( __FILE__ ) . 'includes/gswa-add-new-executive.php'
 //Add Excutive Login
 require_once plugin_dir_path( __FILE__ ) . 'includes/gswa-executive-login.php';
 
+//Executive Role-Based Access Control (RBAC)
 
+require_once plugin_dir_path( __FILE__ ) . 'includes/gswa-executive-permissions.php';
+
+// Executive Dashboard Access Control
+require_once plugin_dir_path( __FILE__ ) . 'includes/gswa-executive-dashboard-access.php';
 
 add_action( 'admin_menu', 'gswa_membership_admin_menu' );// default priority is 10 here
 
