@@ -62,9 +62,9 @@ function gswa_handle_member_application_submission() {
     $eligibility       = sanitize_text_field( $_POST['eligibility'] ?? '' );
     $native_upazila    = sanitize_text_field( $_POST['native_upazila'] ?? '' );
     $member_type       = sanitize_text_field( $_POST['memberType'] ?? '' );
-    $full_name         = sanitize_text_field( $_POST['applicant_full_name'] ?? '' );
-    $father_name       = sanitize_text_field( $_POST['father_full_name'] ?? '' );
-    $mother_name       = sanitize_text_field( $_POST['mother_full_name'] ?? '' );
+    $full_name         = strtoupper(sanitize_text_field( $_POST['applicant_full_name'] ?? '' ));
+    $father_name       = strtoupper(sanitize_text_field( $_POST['father_full_name'] ?? '' ));
+    $mother_name       = strtoupper(sanitize_text_field( $_POST['mother_full_name'] ?? '' ));
     $dob               = sanitize_text_field( $_POST['birthday'] ?? '' );
     $blood_group       = sanitize_text_field( $_POST['blood_group'] ?? null );
     $raw_nid           = sanitize_text_field( $_POST['nid'] ?? '' );
